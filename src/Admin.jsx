@@ -44,6 +44,7 @@ export default function Admin() {
       <nav className="tabs">{Object.entries(TABS).map(([k, v]) => <button className="tab" role="tab" aria-selected={tab === k} key={k} onClick={() => { setTab(k); setErr(''); if (k !== 'history') setDays(1); }}>{v}</button>)}</nav>
       <div className="bar-actions">{btn(sound ? 'Sound on' : 'Sound off', () => setSound(!sound))}{btn('Sign out', async () => { await api('POST', '/api/admin/logout'); setLogin(true); })}</div></header>
     <div className={notice ? 'toast show' : 'toast'} role="status">{notice}</div><main className="content"><p className="err" role="alert">{err}</p>
+      {tab === 'live' && data.requests.map((r) => <p className="onote" key={r.id}>Table {r.table}: {r.type} {btn('Done', () => run('DELETE', 'requests/' + r.id))}</p>)}
       {tab === 'live' && <div className="board">{COLS.map(([title, st]) => {
         const list = orders.filter((o) => st.includes(o.status) && (title !== 'Done today' || o.updatedAt >= today)).reverse();
         return <section className="col" key={title}><h2>{title}<span>{list.length}</span></h2><div className="col-list">{list.map((o) => <article className="ocard" key={o.id}>
@@ -51,7 +52,7 @@ export default function Admin() {
           <ul className="oitems">{o.items.map((l) => <li key={l.id}><span className="oq">{l.qty}×</span><span>{l.name}</span></li>)}</ul>
           {o.note && <p className="onote">Note: {o.note}</p>}
           <div className="ofoot"><strong>{money(o.total)}</strong><span className="hint">{o.customerName}</span></div>
-          <div className="oact">{btn(NEXT[o.status][0], () => run('PATCH', 'orders/' + o.id, { status: NEXT[o.status][1] }), 'btn-primary')}{['new', 'preparing'].includes(o.status) && btn('Cancel', () => confirm('Cancel ' + o.number + '?') && run('PATCH', 'orders/' + o.id, { status: 'cancelled' }), 'btn-danger')}</div>
+          <p className="hint">{o.payment} · {o.paid ? 'Paid (demo)' : 'Unpaid'}</p>{['new', 'preparing'].includes(o.status) && btn('+5 min', () => run('PATCH', 'orders/' + o.id, { eta: Math.max(o.eta, Date.now()) + 3e5 }))}<div className="oact">{btn(NEXT[o.status][0], () => run('PATCH', 'orders/' + o.id, { status: NEXT[o.status][1] }), 'btn-primary')}{['new', 'preparing'].includes(o.status) && btn('Cancel', () => confirm('Cancel ' + o.number + '?') && run('PATCH', 'orders/' + o.id, { status: 'cancelled' }), 'btn-danger')}</div>
         </article>)}</div></section>;
       })}</div>}
       {tab === 'menu' && <><div className="tab-head"><h2>Menu</h2><div className="row">{btn('Add item', () => setEdit({ veg: true, available: true, categoryId: categories[0]?.id }), 'btn-primary')}{btn('Add category', () => { const n = name(); n && run('POST', 'categories', { name: n }); }, '')}</div></div>
